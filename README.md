@@ -7,7 +7,8 @@ libraries it needs that no distribution ships, for **amd64 and arm64**, publishe
 Upstream provides no official arm64 build, and Ubuntu removed `telegram-desktop` from the
 archive in January 2023 in favour of the snap. Debian still maintains a package, but it is
 pinned to upstream 5.7.2 (November 2024) — Telegram Desktop 7.x needs `tde2e` and, since
-7.2.7, `tlottie`, and since 7.3.0 `wallet-engine`, none of which is in any distribution.
+7.2.7, `tlottie`, since 7.3.0 `wallet-engine`, and since 7.5 `tinyasr`, `tinylid`, `tmath`
+and `tmarkdown`, none of which is in any distribution.
 
 `ANALYSIS.md` records how this was scoped and why each decision was made.
 
@@ -16,8 +17,8 @@ pinned to upstream 5.7.2 (November 2024) — Telegram Desktop 7.x needs `tde2e` 
 Each submodule is an upstream repository forked to `rustedsword`, checked out at the exact
 commit Telegram Desktop pins, with a single packaging commit on top. The exception is
 `tdesktop_rust/`: Telegram Desktop links its Rust libraries as one archive whose crate its
-build recipes generate, so that repository is the generated crate with `tlottie` and
-`wallet-engine` as submodules at their pins.
+build recipes generate, so that repository is the generated crate with its Rust libraries
+as submodules at their pins.
 
 | path | fork | branch | produces |
 |---|---|---|---|
@@ -44,7 +45,7 @@ pulls a couple of GB. Initialise those only when building it:
 
 ```
 git -C tdesktop submodule update --init --recursive
-git -C tg_owt   submodule update --init src/third_party/libyuv src/third_party/crc32c/src
+git -C tg_owt   submodule update --init src/third_party/libyuv src/third_party/sframe/src src/third_party/libsrtp
 GIT_LFS_SKIP_SMUDGE=1 git -C tdesktop_rust submodule update --init
 ```
 

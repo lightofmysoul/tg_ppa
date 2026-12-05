@@ -23,8 +23,11 @@ pinned_commit() {
     local pin
     pin="$(awk -v stage="stage('$1'" '
         index($0, stage) == 1 { inside = 1; next }
-        inside && /git checkout/ { print ($3 == "\"\"\"" ? $5 : $3); exit }
         inside && /^stage\(/ { exit }
+        inside && /git (checkout|fetch) / && match($0, /""" \+ [A-Za-z]+ \+ """/) {
+            print substr($0, RSTART + 6, RLENGTH - 12); exit
+        }
+        inside && $2 == "checkout" && $3 != "FETCH_HEAD" { print $3; exit }
     ' "${PREPARE}")"
     if [[ "${pin}" =~ ^[0-9a-f]+$ ]] || [ -z "${pin}" ]; then
         echo "${pin}"
@@ -53,7 +56,11 @@ printf '  %-19s %-10s %-8s %s\n' component pinned state version
 # stage, checkout holding the pin, package
 for triple in "tg_owt tg_owt tg_owt" "tde2e tde2e tde2e" "rnnoise rnnoise rnnoise" \
         "tlottie tdesktop_rust/tlottie tdesktop_rust" \
-        "wallet-engine tdesktop_rust/wallet-engine tdesktop_rust"; do
+        "wallet-engine tdesktop_rust/wallet-engine tdesktop_rust" \
+        "tinyasr tdesktop_rust/tinyasr tdesktop_rust" \
+        "tinylid tdesktop_rust/tinylid tdesktop_rust" \
+        "tmath tdesktop_rust/tmath tdesktop_rust" \
+        "tmarkdown tdesktop_rust/tmarkdown tdesktop_rust"; do
     set -- $triple
     pin="$(pinned_commit "$1")"
     ver="$(packaged_version "$3")"
