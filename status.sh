@@ -74,18 +74,23 @@ for triple in "tg_owt tg_owt tg_owt" "tde2e tde2e tde2e" "rnnoise rnnoise rnnois
     printf '  %-19s %-10s %-8s %s\n' "$1" "${pin:0:9}" "${state}" "${ver}"
 done
 
-# tdesktop_rust carries a copy of wallet-engine.patch from the desktop-app/patches pin.
+# tdesktop_rust carries copies of these files from the desktop-app/patches pin.
 pin="$(pinned_commit patches)"
-if [ -z "${pin}" ] || [ "${pin}" = "?" ]; then
-    state="no-pin"
-elif ! upstream="$(curl -fsSL "https://raw.githubusercontent.com/desktop-app/patches/${pin}/wallet-engine.patch")"; then
-    state="no-fetch"
-elif [ "${upstream}" = "$(<"${ROOT}/tdesktop_rust/debian/patches/wallet-engine.patch")" ]; then
-    state="ok"
-else
-    state="DRIFT"
-fi
-printf '  %-19s %-10s %-8s %s\n' wallet-engine.patch "${pin:0:9}" "${state}" "$(packaged_version tdesktop_rust)"
+for pair in "wallet-engine.patch debian/patches/wallet-engine.patch" \
+        "tdesktop_rust/Cargo.toml tdesktop_rust/Cargo.toml" \
+        "tdesktop_rust/Cargo.lock tdesktop_rust/Cargo.lock"; do
+    set -- $pair
+    if [ -z "${pin}" ] || [ "${pin}" = "?" ]; then
+        state="no-pin"
+    elif ! upstream="$(curl -fsSL "https://raw.githubusercontent.com/desktop-app/patches/${pin}/$1")"; then
+        state="no-fetch"
+    elif [ "${upstream}" = "$(<"${ROOT}/tdesktop_rust/$2")" ]; then
+        state="ok"
+    else
+        state="DRIFT"
+    fi
+    printf '  %-19s %-10s %-8s %s\n' "${1##*/}" "${pin:0:9}" "${state}" "$(packaged_version tdesktop_rust)"
+done
 
 echo "== ppa:${PPA_OWNER}/${PPA_NAME} =="
 curl -fsSG "${LP}/~${PPA_OWNER}/+archive/ubuntu/${PPA_NAME}" \
